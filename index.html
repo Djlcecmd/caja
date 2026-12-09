@@ -233,29 +233,17 @@ function roleHtml(){const m=isM();
 return`<h2>Tipo de dispositivo</h2><div class="mp"><button class="${m?'':'on'}" onclick="setRole('secundario')">Secundario</button><button class="${m?'on':''}" onclick="pideClave()">Maestro</button></div>
 <small>${m?'Este dispositivo es el maestro: puede vender y cambiar productos.':'Este dispositivo es secundario: solo consulta productos y ventas.'}</small>
 <div id="rcl"></div>
-${m?`<details style="margin-top:10px"><summary>Contraseña del maestro</summary>
-<small style="display:block;margin-top:6px">Si nunca la cambiaste, es 0000. Cámbiala cuando puedas.</small>
-<label style="margin-top:8px">Contraseña actual (déjala vacía para usar la guardada)<input type="password" id="rk0" autocomplete="off"></label>
-<label style="margin-top:8px">Nueva contraseña (4 a 12 caracteres)<input type="password" id="rk1" autocomplete="off"></label>
-<button style="margin-top:8px" onclick="cambiaClave()">Guardar contraseña</button></details>`:''}
+
 <div class="msg" id="m7"></div>`}
 async function pideClave(){if(isM())return;const m=$('m7'),a=$('rcl');
 if(!S.cloud){m.style.color='var(--warn)';m.textContent='Primero conecta la nube (más abajo) para usar la contraseña.';return}
-m.style.color='var(--ac)';m.textContent='Consultando…';
-try{const j=await post({accion:'estado'});m.textContent='';
-a.innerHTML=j.hay?`<label style="margin-top:10px">Contraseña de maestro<input type="password" id="rk1" autocomplete="off" onkeydown="if(event.key==='Enter')entraM(true)"></label><button class="pri" style="margin-top:8px" onclick="entraM(true)">Entrar como maestro</button>`
-:`<small style="display:block;margin-top:10px">Aún no hay contraseña. Crea una de 4 a 12 caracteres:</small><label style="margin-top:8px">Nueva contraseña<input type="password" id="rk1" autocomplete="off"></label><label style="margin-top:8px">Repetir contraseña<input type="password" id="rk2" autocomplete="off"></label><button class="pri" style="margin-top:8px" onclick="entraM(false)">Crear y entrar</button>`}
-catch(e){m.style.color='var(--warn)';m.textContent='No se pudo consultar la nube. Revisa tu conexión.'}}
-async function entraM(hay){const m=$('m7'),k1=$('rk1').value;m.style.color='var(--warn)';
-try{if(hay){await post({accion:'auth',clave:k1})}
-else{const k2=$('rk2').value;if(k1.length<4||k1.length>12){m.textContent='La contraseña debe tener entre 4 y 12 caracteres.';return}if(k1!==k2){m.textContent='Las contraseñas no coinciden.';return}await post({accion:'clave_set',nueva:k1,clave:''})}
-S.role='maestro';S.clave=k1;save();setTab('prods')}
-catch(e){m.textContent=e.message==='clave'?'Contraseña incorrecta.':e.message==='bloqueado'?'Demasiados intentos. Espera 10 minutos.':'No se pudo verificar. Revisa tu conexión.'}}
-async function cambiaClave(){const m=$('m7'),a=$('rk0').value,n=$('rk1').value;m.style.color='var(--warn)';
-if(n.length<4||n.length>12){m.textContent='La nueva contraseña debe tener entre 4 y 12 caracteres.';return}
-if(!S.cloud){m.textContent='Primero conecta la nube.';return}
-try{await post({accion:'clave_set',nueva:n,clave:a||S.clave||'0000'});S.clave=n;save();$('rk0').value='';$('rk1').value='';m.style.color='var(--ac)';m.textContent='Contraseña guardada.'}
-catch(e){m.textContent=e.message==='clave'?'La contraseña actual no es correcta.':e.message==='bloqueado'?'Demasiados intentos. Espera 10 minutos.':'No se pudo guardar. Revisa tu conexión.'}}
+m.textContent='';a.innerHTML=`<label style="margin-top:10px">Contraseña de maestro<input type="password" id="rk1" autocomplete="off" onkeydown="if(event.key==='Enter')entraM()"></label><button class="pri" style="margin-top:8px" onclick="entraM()">Entrar como maestro</button>`;$('rk1').focus()}
+async function entraM(){const m=$('m7'),k1=$('rk1').value;m.style.color='var(--warn)';
+if(!k1){m.textContent='Escribe la contraseña.';return}
+m.style.color='var(--ac)';m.textContent='Verificando…';
+try{const e=await post({accion:'estado'});if(e.v!==2){m.style.color='var(--warn)';m.textContent='Falta actualizar el código de Google (codigo-google). Por seguridad no se puede entrar.';return}
+await post({accion:'auth',clave:k1});S.role='maestro';S.clave=k1;save();setTab('prods')}
+catch(e){m.style.color='var(--warn)';m.textContent=e.message==='clave'?'Contraseña incorrecta.':e.message==='bloqueado'?'Demasiados intentos. Espera 10 minutos.':'No se pudo verificar. Revisa tu conexión.'}}
 const ef=()=>S.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
 function aplTema(){document.documentElement.dataset.theme=ef();$('tb').textContent=ef()==='dark'?'☀':'☾'}
 function tTema(){S.theme=ef()==='dark'?'light':'dark';save();aplTema()}
