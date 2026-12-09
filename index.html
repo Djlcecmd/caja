@@ -46,6 +46,7 @@ details:first-of-type{border-top:0}
 summary{cursor:pointer;display:flex;justify-content:space-between;gap:8px}
 summary b{color:var(--tx)}
 .it{display:flex;justify-content:space-between;font-size:14px;color:var(--mut);padding:3px 0 0 8px}
+#tb{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));right:14px;z-index:5;width:38px;height:38px;border-radius:50%;padding:0;font-size:18px;line-height:1}
 nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom,0px)}
 nav button{flex:1;border:0;border-radius:0;padding:16px 4px;background:none;color:var(--mut);font-weight:600}
 nav button.on{color:var(--ac);box-shadow:inset 0 3px 0 var(--ac)}
@@ -62,6 +63,7 @@ textarea{min-height:110px;font:13px/1.3 ui-monospace,Menlo,monospace}
 <button id="n-ventas" onclick="setTab('ventas')">Ventas</button>
 <button id="n-prods" onclick="setTab('prods')">Productos</button>
 </nav>
+<button id="tb" onclick="tTema()" aria-label="Cambiar entre tema claro y oscuro"></button>
 <script>
 const K='cajaAlmacenV1';
 let S={prods:[],sales:[],seq:1},tab='caja',cart=[],cl='',nit='',paga='',mp='Efectivo',ref='',fmp='',armed=-1,loaded=false;
@@ -118,7 +120,7 @@ const s={id,f:`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`,h:`$
 s.uid=uid();S.sales.push(s);S.seq++;save();sync();cart=[];cl='';nit='';paga='';ref='';mp='Efectivo';rCaja();$('msg').style.color='var(--ac)';$('msg').textContent=`Venta ${id} guardada: ${fm(s.total)}`}
 
 /* VENTAS */
-function fl(){const q=norm(fq.trim());return S.sales.filter(s=>(!q||norm(s.cl+' '+s.nit+' '+s.id).includes(q))&&(!fd1||s.f>=fd1)&&(!fd2||s.f<=fd2)&&(!fmp||(s.pago||'Efectivo')===fmp))}
+function fl(){const q=norm(fq.trim());return S.sales.filter(s=>!s.del&&(!q||norm(s.cl+' '+s.nit+' '+s.id).includes(q))&&(!fd1||s.f>=fd1)&&(!fd2||s.f<=fd2)&&(!fmp||(s.pago||'Efectivo')===fmp))}
 function fh(){const d=new Date();fd1=fd2=`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;rVentas()}
 function fx(){fq=fd1=fd2=fmp='';rVentas()}
 function rVentas(){$('v').innerHTML=`<h1>Registro de ventas</h1>
@@ -130,8 +132,8 @@ function lv(){S.sales.forEach(s=>{if(!s.uid)s.uid=Date.now().toString(36)+Math.r
 $('vl').innerHTML=`<div class="card"><div class="tr"><span>${hay?'Con el filtro':'Todas las ventas'} (${f.length})</span><span class="big">${fm(sum(f))}</span></div>
 <div class="tr"><span>Descuentos dados</span><b>${fm(f.reduce((x,s)=>x+s.ahorro,0))}</b></div>
 ${['Efectivo','QR','Tarjeta'].map(m=>{const g=f.filter(s=>(s.pago||'Efectivo')===m);return`<div class="tr"><span>${m} (${g.length})</span><b>${fm(sum(g))}</b></div>`}).join('')}</div>
-<div class="card">${f.length?f.slice().reverse().map(s=>`<details${edu===s.uid?' open':''}><summary><span><b>${s.id}</b> · ${s.f} ${s.h}<br><small>${esc(s.cl)} · NIT/CI ${esc(s.nit)} · ${s.pago||'Efectivo'}${s.mod?' · editada':''}</small></span><b>${fm(s.total)}</b></summary>
-${s.items.map(i=>`<div class="it"><span>${esc(i.p)} · ${i.q}${i.t==='Kilo'?' g':''}${i.d?' · −'+i.d+'%':''}</span><span>${fm(i.f)}</span></div>`).join('')}${s.ref?`<div class="it"><span>Referencia: ${esc(s.ref)}</span></div>`:''}${s.paga?`<div class="it"><span>Pagó con ${fm(s.paga)} · cambio ${fm(Math.max(0,s.paga-s.total))}</span></div>`:''}${edu===s.uid?editForm(s):`${s.mod?`<div class="it"><span>Editada el ${s.mod}</span></div>`:''}${isM()?`<button style="margin-top:8px" onclick="sEdit('${s.uid}')">Editar venta</button>`:''}`}</details>`).join(''):'<div class="empty">'+(S.sales.length?'Ninguna venta coincide con el filtro.':'Aún no hay ventas guardadas.')+'</div>'}</div>
+<div class="card">${f.length?f.slice().reverse().map(s=>`<details${(edu===s.uid||dlu===s.uid)?' open':''}><summary><span><b>${s.id}</b> · ${s.f} ${s.h}<br><small>${esc(s.cl)} · NIT/CI ${esc(s.nit)} · ${s.pago||'Efectivo'}${s.mod?' · editada':''}</small></span><b>${fm(s.total)}</b></summary>
+${s.items.map(i=>`<div class="it"><span>${esc(i.p)} · ${i.q}${i.t==='Kilo'?' g':''}${i.d?' · −'+i.d+'%':''}</span><span>${fm(i.f)}</span></div>`).join('')}${s.ref?`<div class="it"><span>Referencia: ${esc(s.ref)}</span></div>`:''}${s.paga?`<div class="it"><span>Pagó con ${fm(s.paga)} · cambio ${fm(Math.max(0,s.paga-s.total))}</span></div>`:''}${edu===s.uid?editForm(s):`${s.mod?`<div class="it"><span>Editada el ${s.mod}</span></div>`:''}${isM()?(dlu===s.uid?delBox(s):`<div class="row" style="margin-top:8px"><button onclick="sEdit('${s.uid}')">Editar venta</button><button class="x" onclick="sDel('${s.uid}')">Borrar venta</button></div>`):''}`}</details>`).join(''):'<div class="empty">'+(S.sales.some(x=>!x.del)?'Ninguna venta coincide con el filtro.':'Aún no hay ventas guardadas.')+'</div>'}</div>
 <div class="card"><h2>Exportar a Excel</h2><small>Incluye solo las ventas que ves con el filtro actual. Copia el texto y pégalo en Google Sheets o Excel.</small>
 <button style="margin-top:8px" onclick="exp()">Generar tabla de ventas</button><textarea id="ex" readonly hidden></textarea><button id="cp" hidden onclick="cop('ex')">Copiar</button><div class="msg" id="m2"></div></div>`}
 function editForm(s){const o=['Efectivo','QR','Tarjeta'].map(m=>`<option${(s.pago||'Efectivo')===m?' selected':''}>${m}</option>`).join('');
@@ -141,6 +143,16 @@ return`<div class="ef"><small>Corregir esta venta. Los totales se recalculan al 
 <label>Referencia<input id="e-rf" value="${esc(s.ref||'')}"></label>
 ${s.items.map((i,k)=>`<div class="line"><b>${esc(i.p)}</b> <small>${i.t==='Kilo'?'(gramos)':'(unidad)'}</small><div class="row" style="margin-top:6px"><label>${i.t==='Kilo'?'Gramos':'Cantidad'}<input id="e-q${k}" inputmode="decimal" value="${i.q}"></label><label>Desc %<input id="e-d${k}" inputmode="decimal" value="${i.d||''}"></label><label>Precio base<input id="e-p${k}" inputmode="decimal" value="${i.pr}"></label></div></div>`).join('')}
 <div class="row" style="margin-top:8px"><button class="pri" style="margin-top:0" onclick="gEdit()">Guardar cambios</button><button onclick="cEdit()">Cancelar</button></div><div class="msg" id="m6" style="color:var(--warn)"></div></div>`}
+function delBox(s){return dls===1?`<div class="ef"><b>¿Seguro que quieres borrar la venta ${esc(s.id)} por ${fm(s.total)}?</b><br><small>Se borrará de este dispositivo, de los demás y de tu hoja de Google.</small>
+<div class="row" style="margin-top:8px"><button onclick="dCan()">Cancelar</button><button class="x" onclick="dPaso()">Sí, continuar</button></div></div>`
+:`<div class="ef"><b style="color:var(--warn)">Última advertencia</b><br><small>No se puede deshacer. La venta ${esc(s.id)} por ${fm(s.total)} se eliminará definitivamente.</small>
+<div class="row" style="margin-top:8px"><button onclick="dCan()">No borrar</button><button class="x" onclick="dBorra()">Borrar definitivamente</button></div></div>`}
+function sDel(u){if(isM()){dlu=u;dls=1;edu='';lv()}}
+function dPaso(){dls=2;lv()}
+function dCan(){dlu='';dls=0;lv()}
+function dBorra(){const s=S.sales.find(x=>x.uid===dlu);if(!s||!isM()||dls!==2)return;
+const t=new Date();s.del=1;s.mod=`${t.getFullYear()}-${p2(t.getMonth()+1)}-${p2(t.getDate())} ${p2(t.getHours())}:${p2(t.getMinutes())}`;
+s.rev=(s.rev||0)+1;delete s.sync;dlu='';dls=0;save();sync();lv()}
 function sEdit(u){if(isM()){edu=u;lv()}}
 function cEdit(){edu='';lv()}
 function gEdit(){const s=S.sales.find(x=>x.uid===edu),m=$('m6');if(!s||!isM())return;
@@ -159,13 +171,13 @@ try{if(navigator.clipboard){navigator.clipboard.writeText(t.value);ok=true}}catc
 const m=document.querySelector('.msg');if(m)m.textContent=ok?'Copiado.':'Mantén presionado el texto y elige Copiar.'}
 
 /* PRODUCTOS */
-let ps='',fq='',fd1='',fd2='',syncing=false,cmsg='',edu='';
+let ps='',fq='',fd1='',fd2='',syncing=false,cmsg='',edu='',dlu='',dls=0;
 function rProds(){$('v').innerHTML=`<h1>Productos (${S.prods.length})</h1>
 ${isM()?`<div class="card"><h2>Agregar producto</h2><label>Nombre<input id="an"></label>
 <div class="row" style="margin-top:8px"><label>Se vende por<select id="at"><option>Unidad</option><option>Kilo</option></select></label><label>Precio (Bs)<input id="ap" inputmode="decimal"></label></div>
 <button class="pri" style="margin-top:0" onclick="addP()">Agregar producto</button><div class="msg" id="m3"></div></div>`:'<div class="card"><small>Dispositivo secundario: puedes ver los productos, pero solo el maestro puede cambiarlos.</small></div>'}
 <div class="card"><label>Buscar en el catálogo<input id="ps" value="${esc(ps)}" oninput="ps=this.value;lp()"></label><div id="pl"></div></div>
-<div class="card"><h2>Tipo de dispositivo</h2><div class="mp" id="rl">${[['maestro','Maestro'],['secundario','Secundario']].map(([v,t])=>`<button class="${(S.role||'secundario')===v?'on':''}" onclick="setRole('${v}')">${t}</button>`).join('')}</div><small>El maestro es el único que agrega, edita o borra productos. Los secundarios solo pueden consultar productos y ventas, sin vender ni modificar nada.</small></div>
+<div class="card" id="rolc">${roleHtml()}</div>
 <div class="card"><h2>Guardar en la nube (Google Sheets)</h2><small>Cada venta se envía sola a tu hoja de Google. Sin internet, se envía después.</small>
 <label style="margin-top:8px">Enlace de la nube<input id="cu" value="${esc(S.cloud||'')}" placeholder="https://script.google.com/macros/s/…/exec"></label>
 <div class="row" style="margin-top:8px"><button onclick="conecta()">Conectar</button><button onclick="trae()">Traer de la nube</button></div><div class="msg" id="m5"></div></div>
@@ -189,11 +201,11 @@ setTab('caja');
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function stat(t){cmsg=t;const e=$('cs');if(e)e.textContent=t}
-function pend(){return S.sales.filter(x=>!x.sync).length+(S.pd&&isM()?1:0)}
-async function post(o){const r=await fetch(S.cloud,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(o)});const j=await r.json();if(!j.ok)throw new Error(j.error||'error');return j}
+function pend(){return (isM()?S.sales.filter(x=>!x.sync).length:0)+(S.pd&&isM()?1:0)}
+async function post(o){const r=await fetch(S.cloud,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...o,clave:o.clave!==undefined?o.clave:(S.clave||(isM()?'0000':''))})});const j=await r.json();if(!j.ok)throw new Error(j.error||'error');return j}
 async function sync(){if(!S.cloud){stat('☁ Sin conectar');return false}if(syncing)return;syncing=true;let ok=true;
-try{for(const s of S.sales.filter(x=>!x.sync)){if(!s.uid)s.uid=uid();await post({accion:'venta',venta:s});s.sync=1;save()}
-if(S.pd&&isM()){await post({accion:'productos',prods:S.prods});S.pd=0;save()}stat('☁ Al día')}catch(e){ok=false;stat('☁ '+pend()+' por enviar')}
+try{for(const s of (isM()?S.sales.filter(x=>!x.sync):[])){if(!s.uid)s.uid=uid();await post({accion:'venta',venta:s});s.sync=1;save()}
+if(S.pd&&isM()){await post({accion:'productos',prods:S.prods});S.pd=0;save()}stat('☁ Al día')}catch(e){ok=false;if(e.message==='clave'){S.role='secundario';S.clave='';S.pd=0;save();stat('🔒 Contraseña inválida. Entra otra vez como maestro');if(tab==='prods')rProds();else setTab(tab)}else if(e.message==='bloqueado')stat('🔒 Demasiados intentos. Espera 10 minutos');else stat('☁ '+pend()+' por enviar')}
 syncing=false;if(ok&&pend())setTimeout(sync,500);return ok}
 async function conecta(){const u=$('cu').value.trim(),m=$('m5');
 if(!/^https:\/\/script\.google\.com\/.+\/exec$/.test(u)){m.style.color='var(--warn)';m.textContent='El enlace debe empezar con https://script.google.com y terminar en /exec';return}
@@ -209,7 +221,7 @@ if(n)S.sales.sort((a,b)=>(a.f+a.h).localeCompare(b.f+b.h));
 if((j.prods||[]).length){if((!S.pd||!isM())&&JSON.stringify(j.prods)!==JSON.stringify(S.prods)){S.prods=j.prods;np=true}}else if(S.prods.length&&isM())S.pd=1;
 S.seq=Math.max(S.seq,...S.sales.map(s=>(parseInt(String(s.id).replace(/\D/g,''))+1)||1));
 save();
-if(!manual&&(n||np)){const a=document.activeElement,t=a&&a.tagName;if(tab!=='caja'&&!edu&&!(t==='INPUT'||t==='SELECT'||t==='TEXTAREA'))setTab(tab)}
+if(!manual&&(n||np)){const a=document.activeElement,t=a&&a.tagName;if(tab!=='caja'&&!edu&&!dlu&&!(t==='INPUT'||t==='SELECT'||t==='TEXTAREA'))setTab(tab)}
 return{n,np}}catch(e){return false}}
 async function trae(){const m=$('m5');
 if(!S.cloud){m.style.color='var(--warn)';m.textContent='Primero pega el enlace y toca Conectar.';return}
@@ -217,7 +229,38 @@ m.style.color='var(--ac)';m.textContent='Descargando…';
 const r=await pull(true);
 if(!r){m.style.color='var(--warn)';m.textContent='No se pudo descargar. Revisa tu conexión y el enlace.';return}
 rProds();$('m5').textContent='Listo: '+r.n+' ventas nuevas'+(r.np?' y lista de productos actualizada.':'.')}
-function setRole(v){S.role=v;if(v!=='maestro')S.pd=0;save();setTab('prods');if(v!=='maestro')pull(true).then(()=>{if(tab==='prods')rProds()})}
+function roleHtml(){const m=isM();
+return`<h2>Tipo de dispositivo</h2><div class="mp"><button class="${m?'':'on'}" onclick="setRole('secundario')">Secundario</button><button class="${m?'on':''}" onclick="pideClave()">Maestro</button></div>
+<small>${m?'Este dispositivo es el maestro: puede vender y cambiar productos.':'Este dispositivo es secundario: solo consulta productos y ventas.'}</small>
+<div id="rcl"></div>
+${m?`<details style="margin-top:10px"><summary>Contraseña del maestro</summary>
+<small style="display:block;margin-top:6px">Si nunca la cambiaste, es 0000. Cámbiala cuando puedas.</small>
+<label style="margin-top:8px">Contraseña actual (déjala vacía para usar la guardada)<input type="password" id="rk0" autocomplete="off"></label>
+<label style="margin-top:8px">Nueva contraseña (4 a 12 caracteres)<input type="password" id="rk1" autocomplete="off"></label>
+<button style="margin-top:8px" onclick="cambiaClave()">Guardar contraseña</button></details>`:''}
+<div class="msg" id="m7"></div>`}
+async function pideClave(){if(isM())return;const m=$('m7'),a=$('rcl');
+if(!S.cloud){m.style.color='var(--warn)';m.textContent='Primero conecta la nube (más abajo) para usar la contraseña.';return}
+m.style.color='var(--ac)';m.textContent='Consultando…';
+try{const j=await post({accion:'estado'});m.textContent='';
+a.innerHTML=j.hay?`<label style="margin-top:10px">Contraseña de maestro<input type="password" id="rk1" autocomplete="off" onkeydown="if(event.key==='Enter')entraM(true)"></label><button class="pri" style="margin-top:8px" onclick="entraM(true)">Entrar como maestro</button>`
+:`<small style="display:block;margin-top:10px">Aún no hay contraseña. Crea una de 4 a 12 caracteres:</small><label style="margin-top:8px">Nueva contraseña<input type="password" id="rk1" autocomplete="off"></label><label style="margin-top:8px">Repetir contraseña<input type="password" id="rk2" autocomplete="off"></label><button class="pri" style="margin-top:8px" onclick="entraM(false)">Crear y entrar</button>`}
+catch(e){m.style.color='var(--warn)';m.textContent='No se pudo consultar la nube. Revisa tu conexión.'}}
+async function entraM(hay){const m=$('m7'),k1=$('rk1').value;m.style.color='var(--warn)';
+try{if(hay){await post({accion:'auth',clave:k1})}
+else{const k2=$('rk2').value;if(k1.length<4||k1.length>12){m.textContent='La contraseña debe tener entre 4 y 12 caracteres.';return}if(k1!==k2){m.textContent='Las contraseñas no coinciden.';return}await post({accion:'clave_set',nueva:k1,clave:''})}
+S.role='maestro';S.clave=k1;save();setTab('prods')}
+catch(e){m.textContent=e.message==='clave'?'Contraseña incorrecta.':e.message==='bloqueado'?'Demasiados intentos. Espera 10 minutos.':'No se pudo verificar. Revisa tu conexión.'}}
+async function cambiaClave(){const m=$('m7'),a=$('rk0').value,n=$('rk1').value;m.style.color='var(--warn)';
+if(n.length<4||n.length>12){m.textContent='La nueva contraseña debe tener entre 4 y 12 caracteres.';return}
+if(!S.cloud){m.textContent='Primero conecta la nube.';return}
+try{await post({accion:'clave_set',nueva:n,clave:a||S.clave||'0000'});S.clave=n;save();$('rk0').value='';$('rk1').value='';m.style.color='var(--ac)';m.textContent='Contraseña guardada.'}
+catch(e){m.textContent=e.message==='clave'?'La contraseña actual no es correcta.':e.message==='bloqueado'?'Demasiados intentos. Espera 10 minutos.':'No se pudo guardar. Revisa tu conexión.'}}
+const ef=()=>S.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+function aplTema(){document.documentElement.dataset.theme=ef();$('tb').textContent=ef()==='dark'?'☀':'☾'}
+function tTema(){S.theme=ef()==='dark'?'light':'dark';save();aplTema()}
+aplTema();
+function setRole(v){S.role=v;if(v!=='maestro'){S.pd=0;S.clave=''}save();setTab('prods');if(v!=='maestro')pull(true).then(()=>{if(tab==='prods')rProds()})}
 function tick(){return pull().then(()=>sync())}
 tick();window.addEventListener('online',tick);setInterval(tick,30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
